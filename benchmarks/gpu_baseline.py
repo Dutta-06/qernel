@@ -1,30 +1,3 @@
-"""GPU baselines for the truncated (rank-k) least-squares problem that qernel solves on the CPU.
-
-Standalone: needs only NumPy and PyTorch, so it can be copied to any machine with an NVIDIA GPU. It uses the same
-data conventions as ``real_data.py``: a raw float32 file from ``csv_to_bin.py``, features z-scored
-with training statistics, the target centred on the training mean, the first ``--train-rows`` rows for training and the
-rest for held-out RMSE.
-
-What is timed (every GPU timing is bracketed by ``torch.cuda.synchronize``; warm-up calls are excluded):
-
-* ``exact, resident``  one pass over A already on the GPU: chunked fp32 products summed into float64 (the same
-                       arithmetic shape as qernel's C Gram: float chunks, float64 accumulation), an n x n eigh on the
-                       GPU, then ``x = V_k (L_k + ridge)^-1 V_k^T A^T b``.
-* ``exact, eigh on CPU``  the same pass, with the n x n eigendecomposition done by NumPy on the host.
-* ``exact + copy``     the same, charged with copying A to the GPU first (from ordinary or from pinned host memory).
-* ``sampled``          the importance-sampled solve (norm-proportional rows, weights 1/sqrt(r p)), on the GPU: a
-                       sketch sample gives the top-k subspace, a second sample solves the problem inside it. This is
-                       **not** qernel's query: it has no validation sample, no quality gate and no fallback, so it is
-                       a speed reference for the sampling idea on a GPU, not an answer you could ship. ``build`` is the
-                       row-norm pass and the cumulative sum, paid once per matrix.
-
-The float64 reference solution is computed on the host with chunked float64 products; it is also timed, as the
-NumPy-on-this-host CPU baseline. Accuracy is reported as held-out RMSE and as the relative distance from the reference.
-
-    python gpu_baseline.py --name HIGGS --bin higgs.f32 --cols 29 --target-col 0 --train-rows 10500000 \\
-        --k 5 20 --eps 0.1 0.05 --out higgs_gpu.json
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -40,7 +13,6 @@ import torch
 
 
 def load(path: Path, cols: int, target_col: int, train_rows: int):
-    """Features (z-scored with training statistics, float32) and centred targets, as in ``real_data.py``."""
     raw = np.fromfile(path, dtype=np.float32).reshape(-1, cols)
     target_col %= cols
     y = raw[:, target_col].astype(np.float64)
@@ -56,8 +28,6 @@ def load(path: Path, cols: int, target_col: int, train_rows: int):
 
 
 def truncate(evals: np.ndarray, evecs: np.ndarray, atb: np.ndarray, k: int, ridge: float) -> np.ndarray:
-    """``x = V_k (L_k + ridge)^-1 V_k^T A^T b`` from the Gram matrix's eigendecomposition, dropping eigenvalues
-    below rounding noise (the same rule as ``truncated_solve_gram``)."""
     order = np.argsort(evals)[::-1][:k]
     lam, v = evals[order], evecs[:, order]
     keep = lam > len(evals) * np.finfo(np.float64).eps * max(lam[0], 0.0)
@@ -66,7 +36,6 @@ def truncate(evals: np.ndarray, evecs: np.ndarray, atb: np.ndarray, k: int, ridg
 
 
 def cpu_reference(a: np.ndarray, b: np.ndarray, chunk: int = 1 << 18):
-    """Float64 Gram and A^T b on the host (chunked), the reference solution's inputs."""
     n = a.shape[1]
     g, atb = np.zeros((n, n)), np.zeros(n)
     for lo in range(0, a.shape[0], chunk):
@@ -77,7 +46,6 @@ def cpu_reference(a: np.ndarray, b: np.ndarray, chunk: int = 1 << 18):
 
 
 def gram_gpu(a, b32, chunk: int):
-    """Chunked fp32 products summed into float64 on the device."""
     n = a.shape[1]
     g = torch.zeros(n, n, dtype=torch.float64, device=a.device)
     atb = torch.zeros(n, dtype=torch.float64, device=a.device)
@@ -94,7 +62,6 @@ def eigh_gpu(g: torch.Tensor):
 
 
 def exact_copy(a_host: torch.Tensor, device, b32, k: int, ridge: float, chunk: int):
-    """The exact solve charged with copying A to the device first (the n x n eigh runs on the host)."""
     return exact_gpu(a_host.to(device), b32, k, ridge, chunk, "cpu")
 
 
@@ -105,7 +72,6 @@ def exact_gpu(a, b32, k: int, ridge: float, chunk: int, eigh_on: str):
 
 
 class GpuSampler:
-    """Row norms and their running sum on the device; ``draw`` samples rows proportionally to squared norm."""
 
     def __init__(self, a, chunk: int):
         parts = [(a[lo : lo + chunk].square().sum(dim=1)).double() for lo in range(0, a.shape[0], chunk)]
@@ -155,7 +121,7 @@ def rmse(x_test: np.ndarray, y_test: np.ndarray, coef: np.ndarray) -> float:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser()
     p.add_argument("--name", default="dataset")
     p.add_argument("--bin", type=Path, required=True)
     p.add_argument("--cols", type=int, required=True)
@@ -169,7 +135,7 @@ def main() -> None:
     p.add_argument("--out", type=Path, default=None)
     args = p.parse_args()
 
-    torch.backends.cuda.matmul.allow_tf32 = False  # keep fp32 products honest on Ampere and later
+    torch.backends.cuda.matmul.allow_tf32 = False
     dev = torch.device("cuda")
     a, b, x_test, y_test = load(args.bin, args.cols, args.target_col, args.train_rows)
     m, n = a.shape
@@ -182,7 +148,7 @@ def main() -> None:
     ref_eig = np.linalg.eigh(g64)
     print(f"host float64 Gram pass (NumPy, this machine's CPU): {t_ref['min'] * 1e3:.0f} ms", flush=True)
 
-    a_pageable = torch.from_numpy(a)  # a view of the host array: copying it is an ordinary pageable copy
+    a_pageable = torch.from_numpy(a)
     a_dev = a_pageable.to(dev)
     b32 = torch.from_numpy(b.astype(np.float32)).to(dev)
     a_pin = a_pageable.pin_memory()

@@ -119,7 +119,7 @@ def _load() -> ctypes.CDLL | None:
                 return None
             if os.environ.get("QERNEL_THREADS"):
                 lib.qk_set_threads(int(os.environ["QERNEL_THREADS"]))
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             _state["reason"] = f"{type(e).__name__}: {e}"
             return None
         _state.update(lib=lib, reason="ok", path=str(path), flags=flags)

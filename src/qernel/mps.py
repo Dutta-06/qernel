@@ -101,7 +101,7 @@ def _load() -> ctypes.CDLL:
                     if path is None:
                         raise MPSUnavailable(f"build failed: {flags}")
                 _state.update(lib=_open(path), reason="ok", path=str(path), flags=flags)
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 _state["reason"] = f"{type(e).__name__}: {e}"
     if _state["lib"] is None:
         raise MPSUnavailable(_state["reason"])
@@ -178,7 +178,7 @@ class MPS:
         with contextlib.suppress(Exception):
             self.close()
 
-    def __enter__(self) -> MPS:  # noqa: PYI034
+    def __enter__(self) -> MPS:
         return self
 
     def __exit__(self, *exc) -> None:

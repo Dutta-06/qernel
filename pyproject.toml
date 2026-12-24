@@ -24,3 +24,6 @@ qernel = ["_native/*.c", "_native/core/src/*", "_native/core/include/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+ignore = ["BLE001", "PYI034"]

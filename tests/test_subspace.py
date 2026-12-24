@@ -1,5 +1,3 @@
-"""Exact and randomized top-k subspaces, the rule that picks between them, and the check at wide n."""
-
 import numpy as np
 import pytest
 
@@ -31,7 +29,7 @@ def _sin_theta(v1, v2):
 
 
 def test_both_exact_routes_agree_with_an_svd():
-    for r, n in [(600, 100), (100, 600)]:  # eigh of the n x n Gram, and of the r x r Gram
+    for r, n in [(600, 100), (100, 600)]:
         s = _sketch(r, n)
         v, sig = exact_top_subspace(s, 6)
         _, sig_ref, vt = np.linalg.svd(s, full_matrices=False)
@@ -43,12 +41,10 @@ def test_both_exact_routes_agree_with_an_svd():
 
 def test_exact_route_survives_a_rank_deficient_wide_sketch():
     s = _sketch(50, 300, rank=3, gap=True)
-    s[:, :] = (s[:, :1] @ np.ones((1, 300))) + 0.0  # rank one: fewer nonzero singular values than k
+    s[:, :] = (s[:, :1] @ np.ones((1, 300))) + 0.0
     v, sig = exact_top_subspace(s, 5)
     assert np.all(np.isfinite(v)) and np.all(np.isfinite(sig))
     assert v.shape == (300, 5)
-    # Dividing by the ~1e-6 singular values of the r x r Gram route would give columns that are not
-    # orthonormal (off by 1.0); the SVD fallback keeps them so (1e-14).
     assert np.allclose(v.T @ v, np.eye(5), atol=1e-8)
 
 
@@ -65,7 +61,7 @@ def test_randomized_route_stays_close_when_there_is_no_gap():
     s = _sketch(1600, 400, gap=False)
     v_ex, _ = exact_top_subspace(s, 8)
     v_rd, _ = randomized_top_subspace(s, 8, np.random.default_rng(2))
-    assert _sin_theta(v_ex, v_rd) < 0.05  # measured 3e-4 to 3e-3 on such spectra; the bound is loose on purpose
+    assert _sin_theta(v_ex, v_rd) < 0.05
 
 
 def test_randomized_route_is_reproducible_from_the_rng():
@@ -76,7 +72,6 @@ def test_randomized_route_is_reproducible_from_the_rng():
 
 
 def test_choose_method_keeps_the_problems_the_gate_was_evaluated_on_exact():
-    # (n, k, rows) of the five evaluated problems at their real operating points
     for n, k, rows in [(28, 5, 800), (28, 20, 6400), (77, 20, 6400), (90, 5, 800), (90, 20, 12800), (128, 8, 3200), (128, 8, 800)]:
         assert choose_method(rows, n, k) == "exact", (n, k, rows)
 
@@ -85,19 +80,17 @@ def test_choose_method_goes_randomized_at_wide_n_and_grows_with_rank():
     assert choose_method(3200, 1024, 8) == "iterative"
     assert choose_method(800, 1024, 8) == "iterative"
     assert choose_method(3200, 2048, 20) == "iterative"
-    # the switch point moves up with k and with the number of rows
     first = lambda r, k: next(n for n in range(16, 4097) if choose_method(r, n, k) == "iterative")
     assert first(3200, 8) < first(3200, 20) < first(3200, 50)
     assert first(800, 8) < first(3200, 8) < first(12800, 8)
-    # nothing to save when the sketch is barely larger than the test matrix
     assert choose_method(15, 1024, 8) == "exact"
 
 
 def test_top_subspace_dispatches_and_refuses_unknown_methods():
     s = _sketch(300, 80)
-    v, _ = top_subspace(s, 4)  # auto: exact at this size, no rng needed
+    v, _ = top_subspace(s, 4)
     assert np.array_equal(v, exact_top_subspace(s, 4)[0])
-    v2, _ = top_subspace(s, 4, method="iterative")  # rng defaults to a fixed seed
+    v2, _ = top_subspace(s, 4, method="iterative")
     assert v2.shape == (80, 4)
     with pytest.raises(ValueError):
         top_subspace(s, 4, method="svd")
@@ -131,7 +124,6 @@ def test_wide_check_picks_randomized_and_spread_still_tracks_the_true_distance()
     assert auto.method == "iterative"
     for method in true:
         assert 0.3 < np.mean(est[method]) / np.mean(true[method]) < 3.0, method
-    # the cheaper route does not change what the check says
     assert 0.6 < np.mean(est["iterative"]) / np.mean(est["exact"]) < 1.6
     assert 0.5 < np.mean(true["iterative"]) / np.mean(true["exact"]) < 2.0
 
@@ -153,9 +145,8 @@ def test_cost_model_charges_the_route_the_check_will_run():
     assert 0 < cheap < dear / 5
     with_check = estimate(200_000, n, k, r, r, hw, check_splits=4).sampling
     without = estimate(200_000, n, k, r, r, hw, check_splits=0).sampling
-    expected = 4 * subspace_seconds(r // 4, n, k, "iterative", hw)  # shares use the full sketch's route
+    expected = 4 * subspace_seconds(r // 4, n, k, "iterative", hw)
     assert with_check - without == pytest.approx(expected, rel=1e-9)
-    # a narrow problem keeps the exact route's price
     n2 = 64
     assert choose_method(r, n2, k) == "exact"
     delta = estimate(200_000, n2, k, r, r, hw, check_splits=4).sampling - estimate(200_000, n2, k, r, r, hw, check_splits=0).sampling
