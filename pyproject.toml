@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qrnl" # some guy already took qernel in 2025
+version = "0.0.1" # first of many?
+description = "CPU-resident quantum kernel with a cost model dispatcher that activates  wherever it beats dense paths"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0"}
+dependencies = ["numpy>=1.26"] #THATS IT
+
+[project.optional-dependencies]
+dev = ["pytest>=8"] #if you're a prude
+
+[project.scripts]
+qernet-rt = "qernel.runtime:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qernel = ["_native/*.c", "_native/core/src/*", "_native/core/include/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
