@@ -13,6 +13,10 @@ Quantum-inspired sampling kernels in C with a Python API, a resident runtime and
 <img alt="GPU required: none" src="https://img.shields.io/badge/GPU%20required-none-brightgreen">
 </p>
 
+<p align="center">
+<a href="https://github.com/Dutta-06/qernel/blob/main/assets/qernel-film.mp4"><img alt="Watch the film" src="https://img.shields.io/badge/Watch%20the%20film-qernel--film.mp4-blue?style=for-the-badge"></a>
+</p>
+
 ---
 
 **qernel** answers low-rank regression queries on tall matrices by reading a small, carefully weighted sample of rows instead of the whole matrix. The idea comes from quantum machine learning: Tang (2018) showed that an ordinary CPU, given the right access to the data, can match the speedups that quantum algorithms promised for recommendation and regression. qernel turns them into a kernel you can ship: a C core, a cost model that picks the fastest path on your machine, and a quality gate that checks every answer before you get it.
