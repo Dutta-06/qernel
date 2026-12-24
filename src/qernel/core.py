@@ -133,7 +133,7 @@ def _load() -> ctypes.CDLL | None:
                     _state["reason"] = f"build failed: {flags}"
                     return None
             lib = _open(path)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             _state["reason"] = f"{type(e).__name__}: {e}"
             return None
         _state.update(lib=lib, reason="ok", path=str(path), flags=flags)

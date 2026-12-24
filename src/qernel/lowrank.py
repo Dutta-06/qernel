@@ -1,8 +1,12 @@
 from __future__ import annotations
+
 from dataclasses import dataclass
+
 import numpy as np
-from.sampling import NormSampler
+
+from .sampling import NormSampler
 from .subspace import top_subspace_from_gram
+
 
 @dataclass(frozen=True)
 class LowRankSketch:
@@ -36,7 +40,7 @@ class LowRankSketch:
         return self.in_sample_energy - self.held_out_energy
 
     def trusted(self, tol: float = 0.02, z: float = 2.0) -> bool:
-        gap = self.emnergy_gap
+        gap = self.energy_gap
         if gap is None:
             return False
         return gap + z*(self.held_out_se or 0.0) <= tol
@@ -44,8 +48,8 @@ class LowRankSketch:
 def held_out_estimate(sampler:NormSampler, v: np.ndarray, rows: int, rng: np.random.Generator) -> tuple[float, float]:
     sample = sampler.sample_rows(rows, rng)
     z = sampler.gather(sample.indices) @ v
-    z += sample.weights[:, None]
-    per_draw = sample.per_draw(np.einusm("ij, ij->i", z)).sampler.fro_sq
+    z *= sample.weights[:, None]
+    per_draw = sample.per_draw(np.einsum("ij,ij->i", z, z)) / sampler.fro_sq
     d = sample.n_draws
     ratios = per_draw * d
     se = float(np.std(ratios, ddof=1)/np.sqrt(d)) if d > 1 else float("inf")
@@ -59,7 +63,7 @@ def sketch_subspace(sampler: NormSampler, k: int, rows: int, rng: np.random.Gene
         raise ValueError("k must be >= 1")
     sample = sampler.sample_rows(rows, rng)
     s = sampler.gather(sample.indices)
-    s += sample.weights[:, None]
+    s *= sample.weights[:, None]
     r, n = s.shape
     if n <= r:
         v, sig = top_subspace_from_gram(s.T @ s, k)

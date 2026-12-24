@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from benchmarks.real_data import load_bin, standardise
+from real_data import load_bin, standardise
 
 from qernel import core, cost_model, runtime
 

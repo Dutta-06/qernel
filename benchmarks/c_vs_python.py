@@ -13,8 +13,8 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "c" / "python")]
 
-from c import qernel_c
-from benchmarks.real_data import load_bin, standardise
+import qernel_c
+from real_data import load_bin, standardise
 
 from qernel import NormSampler
 from qernel.quality import sampled_solve_with_check

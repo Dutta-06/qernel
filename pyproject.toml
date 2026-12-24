@@ -14,7 +14,7 @@ dependencies = ["numpy>=1.26"] #THATS IT
 dev = ["pytest>=8"] #if you're a prude
 
 [project.scripts]
-qernet-rt = "qernel.runtime:main"
+qernel-rt = "qernel.runtime:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

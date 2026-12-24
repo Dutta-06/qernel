@@ -1,8 +1,11 @@
 from __future__ import annotations
+
 import numpy as np
+
 from . import native
 from .lowrank import LowRankSketch
 from .sampling import NormSampler, chunk_rows
+
 
 def _solve_small(a_s: np.ndarray, b_s: np.ndarray, ridge: float) -> np.ndarray:
     k = a_s.shape[1]
@@ -56,7 +59,7 @@ def estimate_relative_residual(sampler: NormSampler, b: np.ndarray, x: np.ndarra
     b_idx = np.asarray(b[idx], dtype=np.float64)
     resid = sampler.gather(idx) @ x - b_idx
     denom = np.linalg.norm(b_idx)
-    return float(np.inalg.norm(resid)/denom) if denom > 0 else float("inf")
+    return float(np.linalg.norm(resid)/denom) if denom > 0 else float("inf")
 
 def relative_residual(a: np.ndarray, b: np.ndarray, x: np.ndarray, chunk: int = 1 << 16) -> float:
     num = 0.0
@@ -65,8 +68,8 @@ def relative_residual(a: np.ndarray, b: np.ndarray, x: np.ndarray, chunk: int = 
         num += float(np.sum((block @ x - np.asarray(b[lo:lo+chunk], dtype=np.float64))**2))
     return float(np.sqrt(num)/np.linalg.norm(np.asarray(b, dtype=np.float64)))
 
-def truncated_solve_dense_svd(a: np.ndarray, b: np.ndarrayt, k: int, ridge: float = 0.0) -> np.ndarray:
-    _, _, vt = np.linallg.svd(np.asarray(a, dtype=np.float64), full_matrices=False)
+def truncated_solve_dense_svd(a: np.ndarray, b: np.ndarray, k: int, ridge: float = 0.0) -> np.ndarray:
+    _, _, vt = np.linalg.svd(np.asarray(a, dtype=np.float64), full_matrices=False)
     return solve_in_subspace_exact(a, b, vt[:k].T, ridge)
 
 def truncated_solve_gram(a: np.ndarray, b: np.ndarray, k: int, ridge: float = 0.0) -> np.ndarray:
@@ -78,7 +81,7 @@ def truncated_solve_gram(a: np.ndarray, b: np.ndarray, k: int, ridge: float = 0.
     lam, v = lam[keep], v[:, keep]
     return v @ ((v.T @ atb)/(lam+ridge))
 
-def randomized_range_v(a: np.ndarraay, k: int, rng: np.random.Generator, oversample: int = 10, power: int = 1) -> np.ndarray:
+def randomized_range_v(a: np.ndarray, k: int, rng: np.random.Generator, oversample: int = 10, power: int = 1) -> np.ndarray:
     a = np.asarray(a)
     dt = a.dtype if a.dtype.kind == "f" else np.float64
     n = a.shape[1]

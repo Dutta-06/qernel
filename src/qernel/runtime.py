@@ -309,7 +309,7 @@ class Request(concurrent.futures.Future):
         if status == 0:
             try:
                 value = self._decode(body) if self._decode is not None else body
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 self.set_exception(e)
             else:
                 self.set_result(value)
@@ -355,7 +355,7 @@ class Stream:
         self.rt._call(OP_STREAM_FREE, _STREAM_FREE_REQ.pack(self.id, 0))
         self._freed = True
 
-    def __enter__(self) -> Stream:
+    def __enter__(self) -> Stream:  # noqa: PYI034
         return self
 
     def __exit__(self, *exc) -> None:
@@ -602,7 +602,7 @@ class Runtime:
                 except subprocess.TimeoutExpired:
                     proc.kill()
 
-    def __enter__(self) -> Runtime:
+    def __enter__(self) -> Runtime:  # noqa: PYI034
         return self
 
     def __exit__(self, *exc) -> None:

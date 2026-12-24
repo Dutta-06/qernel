@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from tests.reference_check import reference_solve_with_check
+from reference_check import reference_solve_with_check
 
 from qernel import NormSampler, native, quality
 from qernel.quality import sampled_solve_with_check

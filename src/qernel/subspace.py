@@ -1,5 +1,5 @@
 from __future__ import annotations
-from numpy.linalg import svd
+
 import numpy as np
 
 OVERSAMPLE = 10
@@ -19,7 +19,7 @@ def randomized_flops(r: int, n: int, k: int, oversample: int = OVERSAMPLE, power
     return products + qrs + small_svd
 
 def choose_method(r: int, n: int, k: int) -> str:
-    if k + OVERSAMPLE >- min(r, n):
+    if k + OVERSAMPLE >= min(r, n):
         return "exact"
     return "iterative" if exact_flops(r, n) >= SWITCH_RATIO * randomized_flops(r, n, k) else "exact"
 
@@ -49,7 +49,7 @@ def randomized_top_subspace(s: np.ndarray, k: int, rng: np.random.Generator, ove
     y, _ = np.linalg.qr(s @ rng.standard_normal((n, ell)))
     for _ in range(power):
         z, _ = np.linalg.qr(s.T @ y)
-        y, _ = np.inalg.qr(s @ z)
+        y, _ = np.linalg.qr(s @ z)
     __, sig, vt = np.linalg.svd(y.T @ s, full_matrices=False)
     return np.ascontiguousarray(vt[:kk].T), sig[:kk].copy()
 

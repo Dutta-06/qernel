@@ -1,11 +1,15 @@
 from __future__ import annotations
+
 from dataclasses import dataclass
+
 import numpy as np
+
 from . import native
 from .lowrank import LowRankSketch
 from .sampling import NormSampler
 from .solvers import _solve_small
 from .subspace import METHODS, choose_method, top_subspace, top_subspace_from_gram
+
 
 @dataclass(frozen=True)
 class ConvergenceCheck:
@@ -80,13 +84,15 @@ def _predict(sampler: NormSampler, idx: np.ndarray, coefs: np.ndarray) -> np.nda
 
 def _solve_normal(ztz: np.ndarray, ztb: np.ndarray, ridge: float) -> np.ndarray:
     if ridge > 0.0:
-        ztz += ridge*np.eye(ztz.shape[0])
+        ztz = ztz + ridge * np.eye(ztz.shape[0])
     return np.linalg.lstsq(ztz, ztb, rcond=None)[0]
 
 def sampled_solve_with_check(sampler: NormSampler, b: np.ndarray, k: int, rows: int, rng: np.random.Generator, *, ridge: float = 0.0, solve_rows: int | None = None, val_rows: int | None = None, shrink: int = 4, splits: int = 4, method: str = "auto", fused: bool | None = None) -> tuple[np.ndarray, LowRankSketch, ConvergenceCheck]:
     if k < 1:
         raise ValueError("k must be >= 1")
     if shrink < 2 or not 1 <= splits <= shrink:
+        raise ValueError("need shrink >= 2 and 1 <= splits <= shrink")
+    if method not in METHODS:
         raise ValueError(f"method must be one of {METHODS}, got {method!r}")
     if method == "auto":
         method = choose_method(rows, sampler.shape[1], k)

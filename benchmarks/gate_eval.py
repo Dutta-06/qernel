@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from benchmarks.real_data import load_bin, load_csv, standardise
+from real_data import load_bin, load_csv, standardise
 
 import time
 

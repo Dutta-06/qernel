@@ -1,6 +1,9 @@
 from __future__ import annotations
+
 from dataclasses import dataclass
+
 import numpy as np
+
 from . import native
 
 IO_BYTES = 64 << 10
@@ -37,7 +40,7 @@ class RowSample:
     def per_draw(self, values: np.ndarray) -> np.ndarray:
         return values if self.starts is None else np.add.reduceat(values, self.starts)
 
-def rows_norms_sq(a: np.ndarray) -> np.ndarray:
+def row_norms_sq(a: np.ndarray) -> np.ndarray:
     fast = native.row_norms_sq(a)
     if fast is not None:
         return fast
@@ -61,7 +64,7 @@ def weighted_draw(cdf: np.ndarray, norms_sq: np.ndarray, u: np.ndarray, fro_sq: 
     return idx.astype(np.int64, copy=False), norms_sq[idx]/fro_sq
 
 class NormSampler:
-    def __init__(self, a: np.ndarray, row_norms_sq: np.ndarray | None = None, block_rows: int | str = 1, min_draws: int = 64, bucket_after_draws: int | None = BUCKET_AFTER_DRAWS):
+    def __init__(self, a: np.ndarray, row_norms_sq_: np.ndarray | None = None, block_rows: int | str = 1, min_draws: int = 64, bucket_after_draws: int | None = BUCKET_AFTER_DRAWS):
         if a.ndim != 2:
             raise ValueError(f"expected 2-D , got {a.shape}")
         if block_rows == "auto":
@@ -72,11 +75,11 @@ class NormSampler:
         self.block_rows = int(block_rows)
         self.min_draws = int(min_draws)
         cdf = None
-        if row_norms_sq is None:
+        if row_norms_sq_ is None:
             fused = native.row_norms_cumsum(a)
             norms, cdf = fused if fused is not None else (row_norms_sq(a), None)
         else:
-            norms = np.asarray(row_norms_sq, np.float64)
+            norms = np.asarray(row_norms_sq_, np.float64)
         if norms.shape != (a.shape[0],):
             raise ValueError("row_norms_sq must have one entry per row")
         self.row_norms_sq = norms
@@ -85,7 +88,7 @@ class NormSampler:
         self._cdf = np.cumsum(norms) if cdf is None else cdf
         self.fro_sq = float(self._cdf[-1])
         if not self.fro_sq > 0.0:
-            raise ValueError("matrix is all zeros; nothiing to sample")
+            raise ValueError("matrix is all zeros; nothing to sample")
         self._buckets: native.Buckets | None = None
         self.bucket_after_draws = None if bucket_after_draws is None else int(bucket_after_draws)
         self._draws_seen = 0
@@ -110,7 +113,7 @@ class NormSampler:
         return t
 
     def _expand(self, blocks: np.ndarray, b: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        starts = blocks.asype(np.int64, copy=False)*b
+        starts = blocks.astype(np.int64, copy=False) * b
         lens = np.minimum(starts+b, self.shape[0]) - starts
         first = np.cumsum(lens) - lens
         return np.repeat(starts-first, lens) + np.arange(int(lens.sum())), lens, first
@@ -139,7 +142,7 @@ class NormSampler:
         if b == 1:
             return np.sort(rng.integers(0, self.shape[0], size=count))
         draws = max(1, -(-count//b))
-        return self._expans(np.sort(rng.integers(0, self.n_blocks(b), size=draws)), b)[0]
+        return self._expand(np.sort(rng.integers(0, self.n_blocks(b), size=draws)), b)[0]
 
     def gather(self, indices: np.ndarray) -> np.ndarray:
         idx = np.asarray(indices)
@@ -148,10 +151,10 @@ class NormSampler:
             return fast
         if self.block_rows > 1 and len(idx) > 1:
             breaks = np.flatnonzero(np.diff(idx) != 1) + 1
-            starts = np.concatneate([0], breaks)
+            starts = np.concatenate(([0], breaks))
             if len(idx) >= 4 * len(starts):
                 ends = np.concatenate((breaks, [len(idx)]))
-                out = np.empty((len(idx), self.sape[1]), dtype=np.float64)
+                out = np.empty((len(idx), self.shape[1]), dtype=np.float64)
                 for s, e in zip(starts.tolist(), ends.tolist()):
                     lo = int(idx[s])
                     out[s:e] = self.a[lo : lo + (e-s)]

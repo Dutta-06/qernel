@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "c" / "python"))
 if not (Path(__file__).resolve().parents[1] / "c" / "build" / "libqernel.so").exists():
     pytest.skip("libqernel.so is not built (make -C c)", allow_module_level=True)
 
-from c import qernel_c
+import qernel_c
 
 from qernel import NormSampler
 from qernel.quality import sampled_solve_with_check

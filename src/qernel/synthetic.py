@@ -1,5 +1,7 @@
 from __future__ import annotations
+
 import numpy as np
+
 
 def low_rank_problem(
     m: int,
@@ -18,8 +20,8 @@ def low_rank_problem(
     rng = np.random.default_rng(seed)
     v = np.linalg.qr(rng.standard_normal((n, rank)))[0]
     scales = decay ** np.arange(rank)
-    noise_std = noise ** np.sqrt(np.sum(scales**2)/n)
-    a = out if out is not None else np.mpty((m,n), dtype=dtype)
+    noise_std = noise * np.sqrt(np.sum(scales**2) / n)
+    a = out if out is not None else np.empty((m, n), dtype=dtype)
     for lo in range (0, m, chunk):
         hi = min(m, lo + chunk)
         signal = (rng.standard_normal((hi-lo, rank))*scales) @ v.T

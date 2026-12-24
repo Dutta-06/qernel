@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import ctypes
 import hashlib
 import os
@@ -9,6 +10,7 @@ import tempfile
 import threading
 from collections.abc import Sequence
 from pathlib import Path
+
 
 def cache_dir() -> Path:
     if os.environ.get("QERNEL_CACHE_DIR"):
@@ -35,13 +37,13 @@ def compiler() -> str | None:
 def compiler_id(cc: str) -> str:
     try:
         return subprocess.run([cc, "--version"], capture_output=True, text=True, timeout=20, check=False).stdout.splitlines()[0]
-    except Exception:  
+    except Exception:  # noqa: BLE001
         return cc
 
 def run(cc: str, args: list[str], timeout: int = 300) -> str | None:
     try:
         r = subprocess.run([cc, *args], capture_output=True, text=True, timeout=timeout, check=False)
-    except Exception as e:  
+    except Exception as e:  # noqa: BLE001
         return f"{type(e).__name__}: {e}"
     if r.returncode != 0:
         msg = (r.stderr or r.stdout).strip().splitlines()

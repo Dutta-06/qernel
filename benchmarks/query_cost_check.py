@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "src")]
 
 import numpy as np
-from benchmarks.real_data import load_bin, standardise
+from real_data import load_bin, standardise
 
 from qernel import CoreSampler, NormSampler, calibrate, core, native
 from qernel.cost_model import default_rows, estimate

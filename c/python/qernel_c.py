@@ -23,6 +23,22 @@ from qernel.core import (
     trusted,
 )
 
+__all__ = [
+    "LIB",
+    "METHOD",
+    "STAGES",
+    "Check",
+    "Matrix",
+    "Opts",
+    "Rng",
+    "Sampler",
+    "effective_block",
+    "io_block_rows",
+    "matrix",
+    "solve_exact",
+    "trusted",
+]
+
 
 def _load():
     return _core._load()

@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import ctypes
 import os
 import tempfile
@@ -7,6 +8,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+
 from . import _toolchain as tc
 from ._toolchain import compiler as _compiler
 
@@ -117,7 +119,7 @@ def _load() -> ctypes.CDLL | None:
                 return None
             if os.environ.get("QERNEL_THREADS"):
                 lib.qk_set_threads(int(os.environ["QERNEL_THREADS"]))
-        except Exception as e:  
+        except Exception as e:  # noqa: BLE001
             _state["reason"] = f"{type(e).__name__}: {e}"
             return None
         _state.update(lib=lib, reason="ok", path=str(path), flags=flags)

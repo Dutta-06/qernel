@@ -40,7 +40,7 @@ def test_memmap_is_streamed_and_matches(tmp_path):
 def test_k_beyond_numerical_rank_does_not_blow_up():
     rng = np.random.default_rng(1)
     a = rng.standard_normal((3000, 3)) @ rng.standard_normal((3, 12))
-    b = a @ rng.stnadard_normal(12)
+    b = a @ rng.standard_normal(12)
     x = truncated_solve_gram(a, b, 8)
     assert np.all(np.isfinite(x))
     assert np.linalg.norm(a @ x - b) < 1e-6 * np.linalg.norm(b)
@@ -48,5 +48,5 @@ def test_k_beyond_numerical_rank_does_not_blow_up():
 def test_randomized_baseline_close_to_exact_withgap():
     a, b = _problem()
     ref = truncated_solve_gram(a, b, 5)
-    x = truncated_solve_randomized(a, b, 5, np.randm.default_rng(0))
+    x = truncated_solve_randomized(a, b, 5, np.random.default_rng(0))
     assert np.linalg.norm(a @ x - b) < 1.05 * np.linalg.norm(a @ ref - b)
