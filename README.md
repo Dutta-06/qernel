@@ -13,9 +13,7 @@ Quantum-inspired sampling kernels in C with a Python API, a resident runtime and
 <img alt="GPU required: none" src="https://img.shields.io/badge/GPU%20required-none-brightgreen">
 </p>
 
-<p align="center">
-<a href="https://github.com/Dutta-06/qernel/blob/main/assets/qernel-film.mp4"><img alt="Watch the film" src="https://img.shields.io/badge/Watch%20the%20film-qernel--film.mp4-blue?style=for-the-badge"></a>
-</p>
+https://github.com/user-attachments/assets/3264bf46-b1f0-48e1-9c4d-24f8ef4f3d30
 
 ---
 
